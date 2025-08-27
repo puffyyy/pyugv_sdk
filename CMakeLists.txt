@@ -110,6 +110,9 @@ add_library(${PROJECT_NAME}
     ## legacy protocol v1 support (transparent to user)
     src/protocol_v1/agilex_msg_parser_v1.c
 )
+
+set_target_properties(${PROJECT_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 target_link_libraries(${PROJECT_NAME} PUBLIC Threads::Threads)
 target_compile_definitions(${PROJECT_NAME} PUBLIC ASIO_ENABLE_OLD_SERVICES)
 target_include_directories(${PROJECT_NAME} PUBLIC
@@ -193,6 +196,19 @@ if(BUILD_WITHOUT_ROS) # BUILD_WITHOUT_ROS
     set(CPACK_DEBIAN_PACKAGE_DEPENDS "libasio-dev")
     set(CPACK_SOURCE_IGNORE_FILES .git dist .*build.* /\\\\.DS_Store)
     include(CPack)
+
+    execute_process(
+        COMMAND pybind11-config --cmakedir
+        OUTPUT_VARIABLE PYBIND11_CMAKE_DIR
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+    )
+    list(APPEND CMAKE_PREFIX_PATH ${PYBIND11_CMAKE_DIR})
+    message(CMAKE_PREFIX_PATH="${CMAKE_PREFIX_PATH}")
+    find_package(pybind11 REQUIRED)
+
+    pybind11_add_module(pyugv_sdk python/wrapper.cpp)
+
+    target_link_libraries(pyugv_sdk PRIVATE ugv_sdk) 
 
 else() # BUILD_WITHOUT_ROS
 
